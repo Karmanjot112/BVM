@@ -41,7 +41,7 @@ log_err()   { printf "${RED}${BOLD}[✖ ERROR]${NC} %b\n" "$*" >&2; }
 # The hashes below are SHA-256 of the NORMALIZED defaults defined in
 # src/lib/license.js (uppercase, no dashes/spaces). If you override
 # VNLX_AUTH_KEY / VNLX_UNLOCK_PASSWORD in .env, update them together.
-AUTH_KEY_SHA256="b0ecc60bd0b15c9f39942e28020ad604753e0fb9f85ab1c85d16b33db2775a56"
+AUTH_KEY_SHA256="db24675b8ec432ce025af63b8182553aeea5f1c88ed789b5eaa1cbef0611139c"
 UNLOCK_PASS_SHA256="517a45ef8d449e269e112e61ad6dd3aa8c2b58f7d29c162fe7d081cc3c28a8b7"
 LICENSE_STATE_FILE="$APP_DIR/data/licensing.json"
 
