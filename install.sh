@@ -1864,7 +1864,7 @@ show_menu() {
     safe_clear
     printf "${CYAN}${BOLD}"
     echo "  ╭───────────────────────────────────────────────────────────╮"
-    echo "  │          ⚡  TurtleNodes Management Suite  ⚡            │"
+    echo "  │          ⚡  BlinedCloud Management Suite  ⚡            │"
     echo "  │      Debian 11/12/13 & Ubuntu 20.04/22.04/24.04         │"
     echo "  ╰───────────────────────────────────────────────────────────╯"
     printf "${NC}"
