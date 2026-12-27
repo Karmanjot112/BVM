@@ -341,7 +341,7 @@ do_install() {
   safe_clear
   printf "${CYAN}${BOLD}"
   echo "================================================================="
-  echo "             🚀 Installing TurtleNodes on $OS_NAME                "
+  echo "             🚀 Installing BlinedCloud on $OS_NAME                "
   echo "================================================================="
   printf "${NC}\n"
 
@@ -571,7 +571,7 @@ EOF
   echo ""
   printf "${GREEN}${BOLD}"
   echo "================================================================="
-  echo "           🎉 TurtleNodes Successfully Installed & Online!        "
+  echo "           🎉 BlinedCloud Successfully Installed & Online!        "
   echo "================================================================="
   printf "${NC}\n"
   echo "  🌐 Web Panel URL:    http://${s_ip}:3001"
