@@ -1,6 +1,6 @@
-<div align="center">
+ <div align="center">
 
-# ⚡ TurtleNodes (TVM-panel)
+# ⚡ BlinedCloud (BVM-panel)
 ### TVM-panel · Multi-Node QEMU/KVM Virtual Machine Management
 
 [![Node.js](https://img.shields.io/badge/Node.js-v18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -13,7 +13,7 @@
 
 ---
 
-<p><strong>Owner:</strong> blackgod &nbsp;·&nbsp; <strong>Panel:</strong> TurtleNodes (<code>TVM-panel</code>)</p>
+**Made by BlackGod & SkyKing**
 
 </div>
 
@@ -89,48 +89,54 @@
 ### Option 1: Automated Setup (Recommended)
 
 ```bash
-# Clone the repository
-git clone https://github.com/blackgod109111-ship-it/TVM-PANEL.git
-cd TVM-PANEL
+# Clone the BVM repository
+git clone https://github.com/Karmanjot112/BVM.git
 
-# Run the automated installer (interactive menu)
+# Enter the project directory
+cd BVM
+
+# Run the automated installer
 sudo bash install.sh
 ```
 
-The installer is menu-driven. Pick **1** (Install Panel), then **2** (Create Admin),
-then **4** (PM2 Manager) so it survives a reboot.
+The installer is menu-driven. Pick:
 
-Non-interactive, if you prefer driving each step yourself:
+1. **Install Panel**
+2. **Create Admin**
+3. **PM2 Manager**
+
+Non-interactive installation:
 
 ```bash
-sudo bash install.sh --install       # dependencies (option 1)
-sudo bash install.sh --create-admin  # admin account  (option 2)
-sudo bash install.sh --pm2            # pm2 + boot     (option 4)
+# Install dependencies and panel
+sudo bash install.sh --install
+
+# Create administrator account
+sudo bash install.sh --create-admin
+
+# Configure PM2 and startup
+sudo bash install.sh --pm2
 ```
 
-> There is no `--admin-pass` flag. Admin credentials are always prompted for
-> interactively; `install.sh` takes no credential arguments.
+> There is no `--admin-pass` flag. Admin credentials are always prompted for interactively; `install.sh` takes no credential arguments.
 
 ### LXC containers
 
-Containers are a second virtualization type alongside QEMU. They share the host
-kernel, so RAM is a cgroup limit rather than a reservation and no qcow2 image or
-cloud-init seed is needed. The host needs the classic LXC tools:
+Containers are a second virtualization type alongside QEMU. They share the host kernel, so RAM is a cgroup limit rather than a reservation and no qcow2 image or cloud-init seed is needed. The host needs the classic LXC tools:
 
 ```bash
 sudo apt-get install -y lxc lxc-templates
 ```
 
 The generated config uses `lxc.autodev = 1` (the boolean that populates `/dev`).
-Never use `lxc.hook.autodev` for that — it is a hook **script path**, and setting
-it to `1` makes `lxc-start` try to run a program called `1`, which aborts every
-start. Containers also get a private devpts instance so SSH works, and the
-`/dev/net/tun` bind is optional so a node without the tun module still boots.
 
-If a start still fails, the panel now shows the **final** `ERROR`/`WARN` lines
-from `lxc-start.log` instead of the first 400 characters of DEBUG chatter. The
-full log is also in the server's boot-log pane. After pulling an update, restart
-the panel so the new config generator is loaded:
+Never use `lxc.hook.autodev` for that — it is a hook **script path**, and setting it to `1` makes `lxc-start` try to run a program called `1`, which aborts every start.
+
+Containers also get a private devpts instance so SSH works, and the `/dev/net/tun` bind is optional so a node without the tun module still boots.
+
+If a start still fails, the panel now shows the **final** `ERROR`/`WARN` lines from `lxc-start.log` instead of the first 400 characters of DEBUG chatter. The full log is also in the server's boot-log pane.
+
+After pulling an update, restart the panel so the new config generator is loaded:
 
 ```bash
 pm2 restart vpanel
@@ -138,121 +144,76 @@ pm2 restart vpanel
 
 Then press Start again; the config is rewritten on every start attempt.
 
-The boot-log pane tails `lxc-start.log`/`console.log` for containers, proxies
-boot logs from the owning node agent for remote servers, and shows the live LXC
-state instead of a generic "start the server first" placeholder.
+The boot-log pane tails `lxc-start.log`/`console.log` for containers, proxies boot logs from the owning node agent for remote servers, and shows the live LXC state instead of a generic "start the server first" placeholder.
 
-For KVM servers, a missing `disk.qcow2` is now repaired on start from the
-server's image URL (or the matching OS template URL) and validated with
-`qemu-img info` before QEMU launches. If no image URL is available, the error
-tells you to reinstall that server with an OS image.
+For KVM servers, a missing `disk.qcow2` is now repaired on start from the server's image URL (or the matching OS template URL) and validated with `qemu-img info` before QEMU launches. If no image URL is available, the error tells you to reinstall that server with an OS image.
 
-If the terminal reports **sshd not reachable**, LXC containers are repaired
-automatically: opening the terminal (or pressing Start) installs
-`openssh-server` if needed, writes a dedicated sshd config, generates host keys,
-starts sshd directly without relying on systemd, and verifies the port. The
-repair output is saved as `ssh-bootstrap.log` and shown in Boot Logs. KVM seeds
-now always include `openssh-server` in cloud-init's package list.
+If the terminal reports **sshd not reachable**, LXC containers are repaired automatically: opening the terminal (or pressing Start) installs `openssh-server` if needed, writes a dedicated sshd config, generates host keys, starts sshd directly without relying on systemd, and verifies the port. The repair output is saved as `ssh-bootstrap.log` and shown in Boot Logs. KVM seeds now always include `openssh-server` in cloud-init's package list.
 
-Boot logs no longer show `Can't load config file ... client.conf: No such file
-or directory`: KVM cloud-init and the LXC repair both remove dangling
-`client.conf` Include lines and broken symlinks from `/etc/ssh/ssh_config*` and
-`/etc/ssh/sshd_config*`. Restart an existing KVM once to regenerate its seed.
+Boot logs no longer show `Can't load config file ... client.conf: No such file or directory`: KVM cloud-init and the LXC repair both remove dangling `client.conf` Include lines and broken symlinks from `/etc/ssh/ssh_config*` and `/etc/ssh/sshd_config*`. Restart an existing KVM once to regenerate its seed.
 
-LXC **Stop / Force Stop / Restart** now verify the container with `lxc-info`
-after every `lxc-stop` attempt (panel `-P` path, legacy default lxcpath, and
-`-f` config form). A graceful stop that leaves the container `RUNNING` is
-automatically escalated to SIGKILL, and the DB is never marked `stopped` while
-the container is still up. Failures are shown in the UI instead of a false
-success.
+LXC **Stop / Force Stop / Restart** now verify the container with `lxc-info` after every `lxc-stop` attempt (panel `-P` path, legacy default lxcpath, and `-f` config form). A graceful stop that leaves the container `RUNNING` is automatically escalated to SIGKILL, and the DB is never marked `stopped` while the container is still up. Failures are shown in the UI instead of a false success.
 
-KVM power control is now just as strict. QEMU is identified by its command line
-and disk path instead of trusting a pidfile that may be stale or recycled, so
-Start no longer reports a dead VM as "already running" and Stop no longer kills
-an unrelated process. Stop escalates to SIGKILL, kills any survivor with a stale
-pidfile, waits for the SSH/agent ports to be released, and refuses to mark the
-DB stopped while QEMU is still alive. Restart aborts if Stop fails instead of
-launching a second QEMU on ports that are still held.
+KVM power control is now just as strict. QEMU is identified by its command line and disk path instead of trusting a pidfile that may be stale or recycled, so Start no longer reports a dead VM as "already running" and Stop no longer kills an unrelated process. Stop escalates to SIGKILL, kills any survivor with a stale pidfile, waits for the SSH/agent ports to be released, and refuses to mark the DB stopped while QEMU is still alive. Restart aborts if Stop fails instead of launching a second QEMU on ports that are still held.
 
-Remote-node Start / Restart / SSH repair now use multi-minute timeouts: an LXC
-apt install or a KVM image download legitimately takes longer than the old 60s
-proxy limit, which used to cut the operation off mid-work and leave the terminal
-stuck. Shared sshx terminals also ignore the host's `ssh_config`, preventing a
-dangling `client.conf` Include from printing into the guest terminal.
+Remote-node Start / Restart / SSH repair now use multi-minute timeouts: an LXC apt install or a KVM image download legitimately takes longer than the old 60s proxy limit, which used to cut the operation off mid-work and leave the terminal stuck. Shared sshx terminals also ignore the host's `ssh_config`, preventing a dangling `client.conf` Include from printing into the guest terminal.
 
-For remote VMs the **node agent's live status** is now queried before Start,
-console join, terminal retries and terminal cleanup. A stale DB row saying
-`running` no longer blocks a real start or leaves a dead terminal open after the
-node or guest went away. Remote Stop also fails loudly when the owning node is
-missing instead of writing a false `stopped` status. On agent boot, LXC records
-are no longer sent through the QEMU autostart engine (which used to create a
-disk image and steal the container's SSH port); autostart errors are logged.
+For remote VMs the **node agent's live status** is now queried before Start, console join, terminal retries and terminal cleanup. A stale DB row saying `running` no longer blocks a real start or leaves a dead terminal open after the node or guest went away. Remote Stop also fails loudly when the owning node is missing instead of writing a false `stopped` status. On agent boot, LXC records are no longer sent through the QEMU autostart engine (which used to create a disk image and steal the container's SSH port); autostart errors are logged.
 
-Boot logs are safer too: QEMU writes the serial log in append mode, so Start
-keeps its session header and Clear no longer leaves NUL-filled sparse space.
-NUL bytes from older sessions are stripped from live reads/tails. Generated
-cloud-init YAML now quotes every dynamic scalar, and user-supplied
-`cloudinit_userdata` is merged (its `runcmd`/`packages` entries are appended)
-instead of being allowed to override the panel's SSH repair. LXC SSH readiness
-requires an `SSH-2.0-` banner, so an unrelated listener on the port is not
-mistaken for sshd. Finally, terminal tabs reattach automatically when the socket
-reconnects while another tab was active.
+Boot logs are safer too: QEMU writes the serial log in append mode, so Start keeps its session header and Clear no longer leaves NUL-filled sparse space. NUL bytes from older sessions are stripped from live reads/tails. Generated cloud-init YAML now quotes every dynamic scalar, and user-supplied `cloudinit_userdata` is merged (`runcmd`/`packages` entries are appended) instead of being allowed to override the panel's SSH repair. LXC SSH readiness requires an `SSH-2.0-` banner, so an unrelated listener on the port is not mistaken for sshd. Finally, terminal tabs reattach automatically when the socket reconnects while another tab was active.
 
 ### Shared IPv4 via Tailscale (option 15)
 
-Every VM runs on QEMU user-mode (slirp) networking with port forwards, so a
-guest's own address is never routable from outside the node — panel and
-tmate aside, you reach a VM at `node address + forwarded port`. Tailscale does
-not change that, and it does not give each VM its own IP.
+Every VM runs on QEMU user-mode (slirp) networking with port forwards, so a guest's own address is never routable from outside the node — panel and tmate aside, you reach a VM at `node address + forwarded port`. Tailscale does not change that, and it does not give each VM its own IP.
 
-What it does is put the **node's** private `100.64/10` address on your tailnet.
-Because port forwards bind every host address, your `shared IPv4` VMs then become
-reachable from any device on the tailnet — no public IP, no inbound firewall
-holes. The panel already prefers a `100.64/10` address when it builds a guest's
-connect hint, so nothing needs configuring on the panel side.
+What it does is put the **node's** private `100.64/10` address on your tailnet. Because port forwards bind every host address, your `shared IPv4` VMs then become reachable from any device on the tailnet — no public IP, no inbound firewall holes. The panel already prefers a `100.64/10` address when it builds a guest's connect hint, so nothing needs configuring on the panel side.
 
 ```bash
-sudo bash install.sh --tailscale   # or menu option 15
+sudo bash install.sh --tailscale
 ```
 
-It installs Tailscale, joins a tailnet (auth key for scripted installs, or a
-browser login URL), adds a `ufw allow in on tailscale0` rule if UFW is active,
-and prints the resulting mesh address. DNS and subnet routes are left alone
-(`--accept-dns=false --accept-routes=false`) so the mesh can never take the
-panel's DNS offline or start routing someone else's subnet through the host.
+Or select **menu option 15**.
 
-Install option 1 also offers this at the end of a fresh install. It is never
-mandatory, because joining a tailnet needs an auth key or a browser.
+It installs Tailscale, joins a tailnet (auth key for scripted installs, or a browser login URL), adds a `ufw allow in on tailscale0` rule if UFW is active, and prints the resulting mesh address.
 
-Uninstall removes Tailscale only if the installer was what installed it; a
-pre-existing Tailscale is left alone.
+DNS and subnet routes are left alone (`--accept-dns=false --accept-routes=false`) so the mesh can never take the panel's DNS offline or start routing someone else's subnet through the host.
+
+Install option 1 also offers this at the end of a fresh install. It is never mandatory, because joining a tailnet needs an auth key or a browser.
+
+Uninstall removes Tailscale only if the installer was what installed it; a pre-existing Tailscale is left alone.
 
 ### Option 2: Manual Installation
 
 ```bash
-# 1. Clone repository and install dependencies
-git clone https://github.com/blackgod109111-ship-it/TVM-PANEL.git
-cd TVM-PANEL
+# 1. Clone the BVM repository
+git clone https://github.com/Karmanjot112/BVM.git
+
+# 2. Enter the project directory
+cd BVM
+
+# 3. Install dependencies
 npm install
 
-# 2. Build assets
+# 4. Build assets
 npm run build
 
-# 3. Create administrator account
+# 5. Create administrator account
 npm run createuser
 
-# 4. Start vPanel Pro
+# 6. Start the panel
 npm start
 ```
 
 ### Production Deployment with PM2
 
 ```bash
-# Start cluster process
+# Start the panel
 pm2 start ecosystem.config.js
 
 # Save process list for system reboot
 pm2 save
+
+# Configure PM2 startup
 pm2 startup
 ```
 
@@ -265,11 +226,25 @@ pm2 startup
 | **Web Panel** | `http://<host_ip>:3001` | Main user dashboard and management interface |
 | **REST API** | `http://<host_ip>:3001/api` | RESTful API for automation & integrations |
 | **VM Port Range** | `25501 - 25600` | Dynamic host-forwarded SSH ports |
-| **Agent Port Range**| `26101 - 26200` | Internal guest-daemon communication |
+| **Agent Port Range** | `26101 - 26200` | Internal guest-daemon communication |
 
 ---
 
 ## ⚙️ Configuration Environment (`.env`)
+
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit it:
+
+```bash
+nano .env
+```
+
+Example configuration:
 
 ```ini
 # Panel Ports & Server
@@ -292,6 +267,8 @@ AUTO_PORT_MAX=25600
 AUTO_AGENT_PORT_MIN=26101
 AUTO_AGENT_PORT_MAX=26200
 ```
+
+> Replace placeholder secrets with strong, unique values before running the panel in production. Keep `.env` private and never upload it to GitHub.
 
 ---
 
@@ -319,9 +296,7 @@ AUTO_AGENT_PORT_MAX=26200
 | `r_*` | Read-only — `GET` and `HEAD` only |
 | `w_*` | Required (any one of them) to call `POST`, `PUT`, `PATCH` or `DELETE` |
 
-A key without a `w_` scope cannot reach `/admin/*` at all, regardless of the
-owning account's role — use the panel key for admin automation. The new-key
-form defaults to `r_servers`, which is read-only.
+A key without a `w_` scope cannot reach `/admin/*` at all, regardless of the owning account's role — use the panel key for admin automation. The new-key form defaults to `r_servers`, which is read-only.
 
 ---
 
@@ -330,5 +305,5 @@ form defaults to `r_servers`, which is read-only.
 Distributed under the MIT License. See `LICENSE` for more information.
 
 <div align="center">
-  <sub>Built with ❤️ by blackgod for developers and sysadmins worldwide.</sub>
+  <sub>Made with ❤️ by BlackGod & SkyKing.</sub>
 </div>
